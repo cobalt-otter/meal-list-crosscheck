@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>菜篮对单 · 核对 AI 的买菜清单</title>
+  <link rel="icon" href="basket.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="example.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4 2.6c-1 .5-1.3 1-1.3 2M12 17v.1"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M10 4Q11 12 18 13Q11 14 10 22Q9 14 2 13Q9 12 10 4ZM18 2v6m-3-3h6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="cart" viewBox="0 0 24 24"><path d="m3 10 2.3 9a2 2 0 0 0 2 1.5h9.4a2 2 0 0 0 2-1.5l2.3-9M2 10h20M7 10l4-7m6 7-4-7m-3 11v3m4-3v3"/></symbol>
+    <symbol id="note" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Zm0 0v6h6M8 13h8m-8 4h5"/></symbol>
+    <symbol id="inspect" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 1.5 1.5L12 7m2 2h2m-8 6 1.5 1.5L12 13m2 2h2"/></symbol>
+    <symbol id="clear" viewBox="0 0 24 24"><path d="M4 6h16m-12 0 1-3h6l1 3M6 6l1 14h10l1-14m-8 4v6m4-6v6"/></symbol>
+    <symbol id="mushroom" viewBox="0 0 32 32">
+      <path fill="#ebd6af" d="M12 14 7 25q-1 6 6 5l5-2q3-2 0-12Z"/>
+      <path fill="#c39466" d="m11 17-1 4 9 4-1-7Z"/>
+      <path fill="#9a5733" d="M2 12C6-4 32 1 29 21c-1 5-7 2-16-1S0 16 2 12Z"/>
+      <path fill="#ffdaa2" d="m11 6 5 4 7-1-5 3 2 5-5-4-7 1 5-3Z"/>
+    </symbol>
+    <symbol id="tomato" viewBox="0 0 32 32">
+      <path fill="#eb573d" d="M16 8C3 3-2 22 8 28q6 3 9 1c19 2 16-27-1-21Z"/>
+      <path fill="#bb4026" d="M7 27q20 1 19-16c8 10 1 23-19 16Z"/>
+      <path fill="#387041" d="m16 8-3-6h3l2 5 8-1-6 4 2 4-6-3-6 3 2-5-7-2Z"/>
+      <path d="M7 18q0-2 2-4" fill="none" stroke="#ffb096" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="onion" viewBox="0 0 32 32">
+      <path fill="#98557a" d="M13 2q1 5-5 8C-3 18 4 29 16 29s18-13 8-19q-6-4-6-8l-2 2Z"/>
+      <path fill="#cc86a2" d="M14 6c-3 6-12 10-4 19q5 4 7 3c-6-7-3-15-3-22Zm3 0q1 4 5 8 7 12-6 14 7-6 1-22Z"/>
+      <path fill="none" d="M12 14q-3 3-2 6m6 8-1 3m2-3 2 2" stroke="#f6c4cb" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ginger" viewBox="0 0 32 32">
+      <path fill="#d39b40" d="M3 23c-1-5 7-4 5-8S0 7 6 4s8 9 11 9 3-9 7-9c8 1-1 9 1 12 10 2 5 11-3 8-4-2-4 4-8 5-4 1-10-1-11-6Z"/>
+      <path fill="#f0c374" d="M3 21q5-5 7-5c2-2-7-10-4-11 4-2 7 10 11 10s4-10 7-10-2 11-2 13c9-1 8 7 3 5s-8-3-10 1-11 2-12-3Z"/>
+      <path d="m9 12 4-2m3 9 3 3m2-10 3 1" fill="none" stroke="#bb8134" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="egg" viewBox="0 0 32 32">
+      <path fill="#c78445" d="M28 21C25 36 2 30 5 17S16-1 21 3s8 12 7 18Z"/>
+      <path fill="#e6ae6e" d="M24 20Q21 32 7 26 1 19 11 6q6-8 11-2 6 7 2 16Z"/>
+      <path d="M11 15q0-3 4-7" fill="none" stroke="#ffe1b2" stroke-width="3.3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="beef" viewBox="0 0 32 32">
+      <path fill="#ae4134" d="M3 14c1-5 19-17 26-4 2 5 2 12-5 13-10 0-7 8-16 5q-9-3-5-14Z"/>
+      <path fill="#ffd5b9" d="M2 14C12 2 23 0 28 9q5 8-7 10c-7 0-6 8-15 5q-7-3-4-10Z"/>
+      <path fill="#db6553" d="M6 13Q22 0 26 11q3 5-9 6c-5 2-6 8-12 3q-3-3 1-7Z"/>
+      <path d="m12 9 4 8m-7-3 6 1" stroke="#f9ab99" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="green" viewBox="0 0 32 32">
+      <path fill="#6f9e47" d="M10 25C8 17 0 13 5 8q0-8 9-4c1 3 4 4 3 12C19-2 33 3 29 10q4 6-8 9Z"/>
+      <path fill="#38774a" d="M9 25q0-5 8-11c0-6 9-7 9-2 10 8-7 11-17 13Z"/>
+      <path d="m5 27 6-8L9 8l4 9 9-10-7 11 10-2-11 5-5 9Z" fill="#b3cf72"/>
+    </symbol>
+  </svg>
+
+  <header><div class="wrap bar">
+    <div class="brand"><img src="basket.svg" width="38" height="38" alt="">菜篮对单</div>
+    <div class="tools">
+      <span><svg class="i"><use href="#lock"/></svg>仅在本机处理</span>
+      <button class="link" id="showHelp"><svg class="i"><use href="#help"/></svg>使用说明</button>
+    </div>
+  </div></header>
+
+  <main class="wrap">
+    <section class="intro">
+      <div>
+        <h1>AI 的买菜清单，<span>漏了什么？</span></h1>
+        <p>把每道菜的用料加起来，对照 AI 清单，找出漏列、少列和多列的食材。</p>
+      </div>
+      <img src="groceries.svg" width="304" height="153" alt="">
+    </section>
+    <noscript>请在浏览器中启用 JavaScript，然后重新打开本页。</noscript>
+    <div class="columns">
+      <section class="card editor" aria-labelledby="sourceTitle">
+        <div class="section-head">
+          <h2 id="sourceTitle"><svg class="i"><use href="#note"/></svg>原始内容</h2>
+          <span id="demo">示例</span>
+          <button class="link" id="reset">换成我的</button>
+        </div>
+        <div class="field">
+          <label for="recipes">每道菜的用料</label>
+          <button class="link" id="showPrompt"><svg class="i"><use href="#spark"/></svg>AI 提问模板</button>
+        </div>
+        <textarea id="recipes" rows="4" placeholder="番茄炒蛋：番茄 300克，鸡蛋 3个&#10;番茄汤：西红柿 200克&#10;&#10;也可在这里粘贴按模板生成的完整回复" autocomplete="off" spellcheck="false"></textarea>
+        <div class="field">
+          <label for="list">AI 给的买菜清单</label>
+        </div>
+        <textarea id="list" rows="3" placeholder="番茄 300克，鸡蛋 3个" autocomplete="off" spellcheck="false"></textarea>
+        <details id="stock">
+          <summary><svg class="i"><use href="#plus"/></svg>家里已有的食材<span>选填</span></summary>
+          <label for="pantry" class="sr-only">家里已有的食材</label>
+          <textarea id="pantry" rows="2" placeholder="番茄 100克，鸡蛋 1个" autocomplete="off" spellcheck="false"></textarea>
+        </details>
+        <div class="editor-foot">
+          <span><span class="dot"></span>修改后自动核对</span>
+          <button id="clearAll" class="link"><svg class="i"><use href="#clear"/></svg>清空</button>
+        </div>
+      </section>
+      <section class="card results" aria-labelledby="resultTitle">
+        <div class="section-head">
+          <h2 id="resultTitle"><svg class="i"><use href="#inspect"/></svg>核对结果</h2>
+          <div id="filters" role="group" aria-label="筛选食材">
+            <button id="all" aria-pressed="true">全部 <span></span></button>
+            <button id="attention" aria-pressed="false">需留意 <span></span></button>
+          </div>
+        </div>
+        <div id="summary" class="sr-only" role="status"></div>
+        <div id="notice"></div>
+        <div id="table" hidden>
+          <div class="row labels" aria-hidden="true"><span>食材</span><span>需购买</span><span>AI 清单</span><span>核对结果</span></div>
+          <div id="rows"></div>
+        </div>
+        <div class="results-foot">
+          <span id="hint">点开食材查看用量来源</span>
+          <button id="take" class="primary"><svg class="i"><use href="#cart"/></svg>带走买菜清单<svg class="i"><use href="#next"/></svg></button>
+        </div>
+      </section>
+    </div>
+    <footer>按菜谱用量减去家中库存核对　·　关闭页面后不保留输入</footer>
+  </main>
+
+  <dialog id="info" aria-labelledby="infoTitle">
+    <div class="section-head"><h2 id="infoTitle">怎么用菜篮对单</h2><button class="x" aria-label="关闭"><svg class="i"><use href="#close"/></svg></button></div>
+    <ol class="directions">
+      <li>点「换成我的」清除示例，粘贴用料和 AI 清单。也可用「AI 提问模板」，把带两个标题的完整回复贴进空的用料框。</li>
+      <li>每道菜一行，写作「菜名：食材 份量，食材 份量」。清单和库存直接写「食材 份量」，逗号、顿号、分号和换行都能分隔。</li>
+      <li>点开食材可查原行。需购买量为菜谱合计减去家里已有的量，最低为零。倒三角旁的结果对应 AI 清单相对需购买量的差额。</li>
+      <li>点「带走买菜清单」勾选、复制或下载。更改原文会重置勾选。清单外的食材和待确认内容分开显示。</li>
+    </ol>
+    <h3>哪些可以合并？</h3>
+    <p>支持阿拉伯数字、最多三位小数和「半」。千克、公斤、kg、斤、两、克、g 统一换成克（1 斤按 500 克，1 两按 50 克）。升、L、毫升、ml 统一换成毫升。个、盒、把等只按同一单位合计。</p>
+    <p>仅合并番茄／西红柿、土豆／马铃薯／洋芋、洋葱／洋葱头。其他名称请手动统一。不同单位、模糊用量与未识别文字需要人工确认。请检查用料本身是否完整。</p>
+    <p>无需联网。页面不主动保存内容，复制和下载的文件由你保管。</p>
+  </dialog>
+
+  <dialog id="promptBox" aria-labelledby="promptTitle">
+    <div class="section-head"><h2 id="promptTitle">AI 提问模板</h2><button class="x" aria-label="关闭"><svg class="i"><use href="#close"/></svg></button></div>
+    <p>把下面的要求发给生成菜单的 AI，再把完整回复粘贴到空的「每道菜的用料」框。</p>
+    <textarea readonly id="promptText" aria-label="提问模板" rows="10">请把刚才的菜单和原买菜清单整理为下面两段纯文本。保留各自的原料、数量和重复项，不增删补齐，不重算原清单，不扣库存。每道菜一行，写出该菜所有份数的总用量。同一种食材用统一名称和单位，用阿拉伯数字，未知用量写“适量”。不要表格和解释。格式示例如下，请替换成实际内容。
+
+【菜谱用料】
+番茄炒蛋：番茄 300克，鸡蛋 3个
+番茄汤：番茄 200克
+【买菜清单】
+番茄 300克，鸡蛋 3个</textarea>
+    <button id="copyPrompt" class="primary"><svg class="i"><use href="#copy"/></svg>复制模板</button>
+  </dialog>
+
+  <dialog id="shopping" aria-labelledby="shopTitle">
+    <div class="section-head"><h2 id="shopTitle"><svg class="i"><use href="#cart"/></svg>买菜清单</h2><button class="x" aria-label="关闭"><svg class="i"><use href="#close"/></svg></button></div>
+    <p>按菜谱合计，已扣除库存。勾选记录会在修改原文或关闭页面后清空。</p>
+    <div id="shoppingRows"></div>
+    <div class="actions">
+      <button class="secondary" id="save"><svg class="i"><use href="#download"/></svg>下载 TXT</button>
+      <button class="primary" id="copyList"><svg class="i"><use href="#copy"/></svg>复制清单</button>
+    </div>
+    <div id="manual" hidden>
+      <label for="manualText">无法自动复制，请选中下方文字手动复制。</label>
+      <textarea id="manualText" rows="5" readonly></textarea>
+    </div>
+  </dialog>
+  <div role="status" id="toast" hidden></div>
+</body>
+</html>
