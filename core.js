@@ -31,8 +31,24 @@
     return headings.get(clean(line).replace(/:$/, "").replace(/^【(.+)】$/, "$1").trim());
   }
 
+  // Check canonical section names before splitting or parsing any ingredients.
+  function duplicateHeading(text) {
+    const first = new Map();
+    for (const [i, raw] of text.split(/\r\n?|\n/).entries()) {
+      const key = heading(clean(raw).split(":", 1)[0]);
+      if (!key) continue;
+      if (first.has(key)) {
+        return "「" + labels[key] + "」标题重复（第 " + first.get(key) + "、" + (i + 1) +
+          " 行）。请核对两段并去除重复内容，每类只保留一个标题。修正后请分栏填写，或将完整回复重新粘贴到空的用料框。";
+      }
+      first.set(key, i + 1);
+    }
+    return "";
+  }
+
   // Split only a whole answer with one unambiguous transition to the shopping list.
   function splitAnswer(text) {
+    if (duplicateHeading(text)) return null;
     const parts = { recipes: [], list: [], pantry: [] };
     let section = "recipes";
     for (const line of text.split(/\r\n?|\n/)) {
@@ -153,6 +169,8 @@
     let recipeCount = 0, count = 0;
     for (const key of Object.keys(labels)) {
       const text = input[key] || "";
+      const duplicate = text.length <= 36000 && duplicateHeading(text);
+      if (duplicate) throw new Error(duplicate);
       if (text.length > 12000) throw new Error(labels[key] + "超过 12000 字，请分批核对。");
       for (const entry of parse(text, key)) {
         if (++count > 400) throw new Error("超过 400 条用料，请分批核对。");
@@ -194,7 +212,7 @@
     return lines.join("\n");
   }
 
-  const api = { audit, basket, shoppingText, labels, splitAnswer, attention };
+  const api = { audit, basket, shoppingText, labels, splitAnswer, duplicateHeading, attention };
   if (typeof module === "object") module.exports = api;
   else root.MealCheck = api;
 })(globalThis);

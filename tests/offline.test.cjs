@@ -33,3 +33,53 @@ test("relative README links work in the unzipped project", () => {
     if (!/^(https?:|#)/.test(ref)) assert.ok(existsSync(join(project, ref)), ref);
   }
 });
+
+test("paste handler keeps a repeated-section reply intact and blocks export", () => {
+  // Exercise app.js with inert field doubles. No browser or clipboard access.
+  const elements = new Map();
+  function element() {
+    return {
+      value: "", append() {}, prepend() {}, replaceChildren() {}, setAttribute() {},
+      querySelector: element, focus() {},
+      addEventListener(type, handler) { this[type] = handler; }
+    };
+  }
+  function get(id) {
+    if (!elements.has(id)) elements.set(id, element());
+    return elements.get(id);
+  }
+  const document = {
+    getElementById: get, createElement: element, createElementNS: element,
+    querySelectorAll: () => [], querySelector: () => null, body: element()
+  };
+  const window = { MealCheck: require("../core.js"), example: require("../example.js"), confirm: () => true };
+  require("node:vm").runInNewContext(read("app.js"), {
+    document, window, clearTimeout() {}, setTimeout() {}
+  });
+  function paste(text) {
+    let prevented = false;
+    get("recipes").paste({
+      clipboardData: { getData: () => text },
+      preventDefault() { prevented = true; }
+    });
+    return prevented;
+  }
+  const valid = "用料\n鸡蛋 4个\n买菜清单\n鸡蛋 2个\n库存\n鸡蛋 2个";
+  for (const [extra, warning] of [
+    ["家里已有\n鸡蛋 2个", /库存.*重复.*第 5、7 行/],
+    ["购物清单\n鸡蛋 2个", /清单.*重复.*第 3、7 行/]
+  ]) {
+    const raw = valid + "\n" + extra + "\n";
+    assert.equal(paste(raw), true);
+    assert.equal(get("recipes").value, raw);
+    assert.equal(get("list").value, "");
+    assert.equal(get("pantry").value, "");
+    assert.match(get("summary").textContent, warning);
+    assert.equal(get("take").disabled, true);
+    assert.equal(paste(valid), false, "do not replace an edited field");
+    get("clearAll").onclick();
+  }
+  assert.equal(paste(valid), true);
+  assert.equal(get("pantry").value, "鸡蛋 2个");
+  assert.equal(get("take").disabled, false);
+});

@@ -130,3 +130,34 @@ test("an unknown quantity with a colon stays linked to the named food", () => {
   assert.equal(find(r, "盐").kind, "review");
   assert.ok(basket(r).review.join("").includes("鸡蛋"));
 });
+
+const eggs = "【菜谱用料】\n炒蛋：鸡蛋 4个\n【买菜清单】\n鸡蛋 2个\n【库存】\n鸡蛋 2个";
+
+test("never merge repeated inventory or shopping sections, including aliases", () => {
+  for (const [section, text] of [
+    ["库存", eggs + "\n家里已有\n鸡蛋 2个"],
+    ["库存", eggs + "\n【库存】\n鸡蛋 2个"],
+    ["清单", eggs.replace("【库存】", "## **购物清单**：\n鸡蛋 2个\n【库存】")],
+    ["清单", eggs + "\n采购清单\n鸡蛋 2个"],
+    ["用料", "每道菜用料\n" + eggs],
+    ["用料", eggs + "\n用料\n鸡蛋 2个"]
+  ]) {
+    const raw = text.replaceAll("\n", "\r\n");
+    assert.equal(splitAnswer(raw), null, section);
+    assert.throws(() => run(raw), new RegExp(section + ".*重复.*只保留一个"));
+  }
+});
+
+test("duplicate headings also block a single field, including inline section labels", () => {
+  assert.throws(() => run("鸡蛋 4个", "食材清单：鸡蛋 2个\n买菜清单：鸡蛋 2个"), /清单.*重复/);
+  assert.throws(() => run("鸡蛋 4个", "鸡蛋 2个", "库存\n鸡蛋 2个\n家里已有：鸡蛋 2个"), /库存.*重复/);
+});
+
+test("corrected egg answer and repeated ingredients inside one section still sum", () => {
+  for (const text of [eggs, "用料\n鸡蛋 2个\n鸡蛋 2个\n购物清单\n鸡蛋 1个\n鸡蛋 1个\n家里已有\n鸡蛋 1个\n鸡蛋 1个"]) {
+    const result = audit(splitAnswer(text));
+    const r = find(result, "鸡蛋");
+    assert.deepEqual([r.recipe, r.listed, r.home, r.buy, r.kind], ["4 个", "2 个", "2 个", "2 个", "ok"]);
+    assert.deepEqual(basket(result).buy, ["鸡蛋 2 个"]);
+  }
+});

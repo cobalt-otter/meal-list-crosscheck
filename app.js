@@ -2,7 +2,7 @@
   "use strict";
 
   const $ = id => document.getElementById(id);
-  const { audit, labels, splitAnswer, basket, shoppingText, attention } = window.MealCheck;
+  const { audit, labels, splitAnswer, duplicateHeading, basket, shoppingText, attention } = window.MealCheck;
   const foods = new Map([
     ["香菇", "mushroom"], ["蘑菇", "mushroom"], ["番茄", "tomato"], ["洋葱", "onion"],
     ["生姜", "ginger"], ["姜", "ginger"], ["鸡蛋", "egg"], ["牛肉", "beef"], ["青菜", "green"]
@@ -179,8 +179,9 @@
     const text = event.clipboardData?.getData("text/plain");
     if (!text || text.length > 36000) return;
     const data = splitAnswer(text);
-    if (!data) return;
+    if (!data && !duplicateHeading(text)) return;
     event.preventDefault();
+    if (!data) return fill({ recipes: text });
     fill(data);
     toast("已分开填入用料和清单");
   });
