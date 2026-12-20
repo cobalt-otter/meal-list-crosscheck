@@ -37,4 +37,6 @@ npm install --no-save --package-lock=false playwright-core
 node tests/browser.cjs
 ```
 
-[选题、31 个账户项目和相近先例](docs/research.md) · [验证范围](docs/verification.md) · [MIT 许可证](LICENSE)
+[选题、31 个账户项目和相近先例](docs/research.md) · [验证范围](docs/verification.md) · [MITNC-1.0 许可证](LICENSE)
+
+本分支中本项目有权授权的原创材料使用 [MITNC-1.0](LICENSE)。已发布的旧版、第三方组件和单独标注许可的快照，均保留各自的原许可。
